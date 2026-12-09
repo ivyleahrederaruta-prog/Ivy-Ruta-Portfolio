@@ -40,43 +40,79 @@ document.addEventListener('mousemove', function (e) {
 });
 
 /* Lightbox Logic */
+let activeGallery = [];
+let activeGalleryIndex = 0;
+
+function setLightboxImage(src, caption) {
+    document.getElementById("lightbox-img").src = src;
+    document.getElementById("lightbox-caption").innerText = caption || "";
+}
+
 function openLightbox(src) {
     var lightbox = document.getElementById("lightbox");
-    var lightboxImg = document.getElementById("lightbox-img");
     lightbox.style.display = "flex";
     lightbox.style.alignItems = "center";
     lightbox.style.justifyContent = "center";
-    lightboxImg.src = src;
-    document.body.style.overflow = "hidden"; // Prevent scrolling
+    activeGallery = [];
+    document.getElementById("lightbox-prev").style.display = "none";
+    document.getElementById("lightbox-next").style.display = "none";
+    setLightboxImage(src, "");
+    document.body.style.overflow = "hidden";
+}
+
+function showGalleryImage(index) {
+    if (!activeGallery.length) return;
+    activeGalleryIndex = (index + activeGallery.length) % activeGallery.length;
+    var img = activeGallery[activeGalleryIndex];
+    setLightboxImage(img.src, (activeGalleryIndex + 1) + " / " + activeGallery.length + " — " + (img.alt || "Gallery image"));
+}
+
+function openGallery(images, index) {
+    activeGallery = images;
+    document.getElementById("lightbox").style.display = "flex";
+    document.getElementById("lightbox").style.alignItems = "center";
+    document.getElementById("lightbox").style.justifyContent = "center";
+    document.getElementById("lightbox-prev").style.display = "block";
+    document.getElementById("lightbox-next").style.display = "block";
+    showGalleryImage(index || 0);
+    document.body.style.overflow = "hidden";
 }
 
 function closeLightbox() {
     var lightbox = document.getElementById("lightbox");
     lightbox.style.display = "none";
-    document.body.style.overflow = "auto"; // Re-enable scrolling
+    activeGallery = [];
+    document.body.style.overflow = "auto";
 }
 
-// Attach click events to images
 document.addEventListener('DOMContentLoaded', function () {
-    var images = document.querySelectorAll('.poster-item img, .insta-item img');
-    images.forEach(function (img) {
-        img.addEventListener('click', function () {
-            openLightbox(this.src);
-        });
+    document.querySelectorAll('.gallery-stack').forEach(function (stack) {
+        var galleryImages = Array.from(stack.querySelectorAll('img'));
+        var cover = stack.querySelector('.poster-item img');
+        if (cover) cover.addEventListener('click', function () { openGallery(galleryImages, 0); });
     });
 
-    // Close on background click
+    document.querySelectorAll('.poster-item img, .insta-item img').forEach(function (img) {
+        if (img.closest('.gallery-stack')) return;
+        img.addEventListener('click', function () { openLightbox(this.src); });
+    });
+
     var lightbox = document.getElementById("lightbox");
     lightbox.addEventListener('click', function (e) {
-        if (e.target === lightbox) {
-            closeLightbox();
-        }
+        if (e.target === lightbox) closeLightbox();
+    });
+    document.getElementById("lightbox-prev").addEventListener('click', function (e) { e.stopPropagation(); showGalleryImage(activeGalleryIndex - 1); });
+    document.getElementById("lightbox-next").addEventListener('click', function (e) { e.stopPropagation(); showGalleryImage(activeGalleryIndex + 1); });
+    document.addEventListener('keydown', function (e) {
+        if (!activeGallery.length) return;
+        if (e.key === 'ArrowLeft') showGalleryImage(activeGalleryIndex - 1);
+        if (e.key === 'ArrowRight') showGalleryImage(activeGalleryIndex + 1);
+        if (e.key === 'Escape') closeLightbox();
     });
 
-    // Service Modal Logic
     var serviceCards = document.querySelectorAll('.service-card');
     serviceCards.forEach(function (card) {
-        card.style.cursor = 'pointer'; // Make card clickable
+        card.style.cursor = 'pointer';
         card.addEventListener('click', function () {
             var img = this.querySelector('img').src;
             var title = this.querySelector('h3').innerText;
@@ -84,13 +120,9 @@ document.addEventListener('DOMContentLoaded', function () {
             openServiceModal(img, title, desc);
         });
     });
-
-    // Close Service Modal on background click
     var serviceModal = document.getElementById("service-modal");
     serviceModal.addEventListener('click', function (e) {
-        if (e.target === serviceModal) {
-            closeServiceModal();
-        }
+        if (e.target === serviceModal) closeServiceModal();
     });
 });
 
